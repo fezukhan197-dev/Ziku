@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Ziku Voice Party</string>
+    <string name="firebase_config_error_title">Firebase Configuration Required</string>
+    <string name="firebase_config_error_subtitle">Ziku Voice Party paused startup safely because a valid Firebase configuration was not found.</string>
+    <string name="firebase_config_error_instructions">Obtain the real google-services.json file from the Firebase project registered for this Android application package and place it at app/google-services.json, then rebuild the APK.</string>
+    <string name="firebase_config_error_warning">Authentication, Firestore, Wallet, Rooms, and Admin features cannot connect without a real Firebase configuration.</string>
+    <string name="firebase_config_error_retry">Retry Initialization</string>
+</resources>
+

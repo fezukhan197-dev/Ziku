@@ -1,0 +1,253 @@
+name: Release Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional GitHub release tag (e.g. v1.0.0)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  release-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if ! mkdir -p "$SDK_ROOT/licenses" "$SDK_ROOT/platforms" "$SDK_ROOT/build-tools" 2>/dev/null \
+            || ! touch "$SDK_ROOT/licenses/.write_test" "$SDK_ROOT/platforms/.write_test" "$SDK_ROOT/build-tools/.write_test" 2>/dev/null; then
+            SDK_ROOT="$HOME/android-sdk"
+            mkdir -p "$SDK_ROOT/licenses" "$SDK_ROOT/platforms" "$SDK_ROOT/build-tools"
+          else
+            rm -f "$SDK_ROOT/licenses/.write_test" "$SDK_ROOT/platforms/.write_test" "$SDK_ROOT/build-tools/.write_test"
+          fi
+
+          write_licenses() {
+            local root="$1"
+            mkdir -p "$root/licenses"
+            local write_hash
+            write_hash() {
+              local file="$1"
+              local hash="$2"
+              touch "$file"
+              if ! grep -qxF "$hash" "$file" 2>/dev/null; then
+                printf '\n%s\n' "$hash" >> "$file"
+              fi
+            }
+            write_hash "$root/licenses/android-sdk-license" "24333f8a63b6825ea9c5514f83c2829b004d1fee"
+            write_hash "$root/licenses/android-sdk-license" "8933bad161af4178b1185d1a37fbf41ea5269c55"
+            write_hash "$root/licenses/android-sdk-license" "d56f5187479451eabf01fb78af6dfcb131a6481e"
+            write_hash "$root/licenses/android-sdk-preview-license" "84831b9409646a918e30573bab4c9c91346d8abd"
+            write_hash "$root/licenses/google-gdk-license" "33b6a2b64607f11b759f320ef9dff4ae5c47d97a"
+          }
+
+          install_fresh_cmdline_tools() {
+            local target_root="$1"
+            mkdir -p "$target_root/cmdline-tools"
+            local url_new="https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip"
+            local url_old="https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+            curl -fsSL -o /tmp/cmdline-tools.zip "$url_new" || curl -fsSL -o /tmp/cmdline-tools.zip "$url_old"
+            rm -rf /tmp/cmdline-tools-extract
+            unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-tools-extract
+            rm -rf "$target_root/cmdline-tools/latest"
+            mv /tmp/cmdline-tools-extract/cmdline-tools "$target_root/cmdline-tools/latest"
+            rm -rf /tmp/cmdline-tools.zip /tmp/cmdline-tools-extract
+          }
+
+          write_licenses "$SDK_ROOT"
+
+          SDKMANAGER=""
+          for candidate in \
+            "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager; do
+            if [ -x "$candidate" ]; then
+              SDKMANAGER="$candidate"
+              break
+            fi
+          done
+
+          if [ -z "$SDKMANAGER" ]; then
+            install_fresh_cmdline_tools "$SDK_ROOT"
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          fi
+
+          chmod +x "$SDKMANAGER" 2>/dev/null || true
+          (yes || true) | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
+          (yes || true) | "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "build-tools;36.0.0" "platforms;android-36.1" || true
+
+          if [ ! -d "$SDK_ROOT/platforms/android-36.1" ] || [ ! -d "$SDK_ROOT/build-tools/36.0.0" ]; then
+            echo "Retrying with fresh Android SDK in $HOME/android-sdk..."
+            SDK_ROOT="$HOME/android-sdk"
+            mkdir -p "$SDK_ROOT/licenses" "$SDK_ROOT/platforms" "$SDK_ROOT/build-tools"
+            write_licenses "$SDK_ROOT"
+            install_fresh_cmdline_tools "$SDK_ROOT"
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+            chmod +x "$SDKMANAGER"
+            (yes || true) | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
+            (yes || true) | "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "build-tools;36.0.0" "platforms;android-36.1"
+          fi
+
+          test -d "$SDK_ROOT/platforms/android-36.1"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/build-tools/36.0.0" >> "$GITHUB_PATH"
+
+      - name: Restore Debug Keystore & Environment
+        env:
+          LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+          LIVEKIT_TOKEN_ENDPOINT: ${{ secrets.LIVEKIT_TOKEN_ENDPOINT }}
+        run: |
+          rm -f local.properties
+          if [ ! -s debug.keystore ]; then
+            if [ -s debug.keystore.base64 ]; then
+              tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore || rm -f debug.keystore
+            fi
+            if [ ! -s debug.keystore ]; then
+              keytool -genkeypair -v -keystore debug.keystore \
+                -storepass android -alias androiddebugkey -keypass android \
+                -keyalg RSA -keysize 2048 -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          fi
+
+          if [ ! -f app/google-services.json ]; then
+            echo "::warning::app/google-services.json is missing. Download the real google-services.json for com.aistudio.zikuvoiceparty.kxqrmz from Firebase Console; without it, Firebase Auth and Firestore will show the configuration error screen at runtime."
+          fi
+
+          if [ ! -f .env ] && [ -f .env.example ]; then
+            cp .env.example .env
+          fi
+          if [ -n "${LIVEKIT_URL:-}" ]; then
+            printf '\nLIVEKIT_URL=%s\n' "$LIVEKIT_URL" >> .env
+          fi
+          if [ -n "${LIVEKIT_TOKEN_ENDPOINT:-}" ]; then
+            printf '\nLIVEKIT_TOKEN_ENDPOINT=%s\n' "$LIVEKIT_TOKEN_ENDPOINT" >> .env
+          fi
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run Unit Tests & Build Debug APK
+        run: |
+          if [ -f ./gradlew ]; then
+            sed -i 's/\r$//' ./gradlew
+            chmod +x ./gradlew
+          fi
+          GRADLE_CMD="./gradlew"
+          if [ ! -f gradle/wrapper/gradle-wrapper.jar ] || [ ! -f ./gradlew ]; then
+            curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-9.3.1-bin.zip
+            rm -rf /tmp/gradle-dist
+            unzip -q /tmp/gradle.zip -d /tmp/gradle-dist
+            GRADLE_CMD="/tmp/gradle-dist/gradle-9.3.1/bin/gradle"
+          fi
+          echo "GRADLE_CMD=$GRADLE_CMD" >> "$GITHUB_ENV"
+
+          "$GRADLE_CMD" :app:testDebugUnitTest --tests "com.example.ExampleUnitTest" --no-daemon --no-configuration-cache --stacktrace -Dorg.gradle.workers.max=2 -Dorg.gradle.parallel=false -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8"
+          "$GRADLE_CMD" :app:assembleDebug --no-daemon --no-configuration-cache --stacktrace -Dorg.gradle.workers.max=2 -Dorg.gradle.parallel=false -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8"
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          ls -lh app/build/outputs/apk/debug/*.apk
+
+      - name: Upload Debug APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ziku-Voice-Party-Debug-APK
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Decode & Validate Release Keystore from GitHub Secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          MISSING=""
+          [ -z "${KEYSTORE_BASE64:-}" ] && MISSING="$MISSING KEYSTORE_BASE64"
+          [ -z "${KEYSTORE_PASSWORD:-}" ] && MISSING="$MISSING KEYSTORE_PASSWORD"
+          [ -z "${KEY_ALIAS:-}" ] && MISSING="$MISSING KEY_ALIAS"
+          [ -z "${KEY_PASSWORD:-}" ] && MISSING="$MISSING KEY_PASSWORD"
+
+          if [ -n "$MISSING" ]; then
+            echo "::error::Release APK signing aborted because required GitHub Actions Secrets are missing:$MISSING. Add KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD under Settings -> Secrets and variables -> Actions. Note: Your Debug APK was still built and uploaded above."
+            exit 1
+          fi
+
+          echo "::add-mask::$KEYSTORE_PASSWORD"
+          echo "::add-mask::$KEY_ALIAS"
+          echo "::add-mask::$KEY_PASSWORD"
+
+          RELEASE_KEYSTORE_PATH="$RUNNER_TEMP/ziku-release-upload.jks"
+          if ! printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$RELEASE_KEYSTORE_PATH" 2>/dev/null; then
+            rm -f "$RELEASE_KEYSTORE_PATH"
+            echo "::error::Failed to base64-decode KEYSTORE_BASE64. Re-encode your .jks file without line wraps and update the KEYSTORE_BASE64 secret."
+            exit 1
+          fi
+          chmod 600 "$RELEASE_KEYSTORE_PATH"
+
+          if [ ! -s "$RELEASE_KEYSTORE_PATH" ]; then
+            rm -f "$RELEASE_KEYSTORE_PATH"
+            echo "::error::Decoded release keystore file is empty. Verify KEYSTORE_BASE64."
+            exit 1
+          fi
+
+          if ! keytool -list -keystore "$RELEASE_KEYSTORE_PATH" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+            rm -f "$RELEASE_KEYSTORE_PATH"
+            echo "::error::Release keystore verification failed. Check that KEYSTORE_PASSWORD and KEY_ALIAS match the keystore encoded in KEYSTORE_BASE64."
+            exit 1
+          fi
+
+          echo "KEYSTORE_PATH=$RELEASE_KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Build & Verify Signed Release APK
+        run: |
+          "$GRADLE_CMD" :app:assembleRelease --no-daemon --no-configuration-cache --stacktrace -Dorg.gradle.workers.max=2 -Dorg.gradle.parallel=false -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8"
+          RELEASE_APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$RELEASE_APK"
+          apksigner verify --print-certs "$RELEASE_APK"
+          mkdir -p release-artifacts
+          cp app/build/outputs/apk/debug/*.apk release-artifacts/
+          cp "$RELEASE_APK" release-artifacts/
+          ls -lh release-artifacts/
+
+      - name: Cleanup Temporary Release Keystore
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/ziku-release-upload.jks"
+
+      - name: Upload Release Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ziku-Voice-Party-Release-APKs
+          path: release-artifacts/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: ${{ inputs.release_tag != '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          name: "Ziku Voice Party ${{ inputs.release_tag }}"
+          files: release-artifacts/*.apk
+          draft: false
+          prerelease: false

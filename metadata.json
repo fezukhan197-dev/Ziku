@@ -1,0 +1,6 @@
+{
+  "name": "Ziku Voice Party",
+  "description": "ज़ीकू वॉइस पार्टी — 12-seat Maharaja throne live voice party rooms, custom animated gifts, 9 arcade games, ID-based messaging, VIP/SVIP frames, admin panel, and wallet system.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

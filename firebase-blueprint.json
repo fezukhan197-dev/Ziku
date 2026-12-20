@@ -1,0 +1,396 @@
+{
+  "entities": {
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Private user account, wallet coins, level, VIP/SVIP, security settings, role, account status, and invite stats.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "zikuId": { "type": "string", "description": "Numeric 7-digit Ziku public ID" },
+        "displayName": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "MANAGER", "CS_WORK", "COIN_SELLER", "NORMAL_USER"] },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "SUSPENDED"] },
+        "coins": { "type": "integer" },
+        "xp": { "type": "integer" },
+        "userLevel": { "type": "integer" },
+        "claimedMilestones": { "type": "array", "description": "Claimed 10-level milestones (10..100)" },
+        "vipLevel": { "type": "integer" },
+        "svipLevel": { "type": "integer" },
+        "equippedFrame": { "type": "string" },
+        "gender": { "type": "string" },
+        "country": { "type": "string" },
+        "followingCount": { "type": "integer" },
+        "followersCount": { "type": "integer" },
+        "visitorsCount": { "type": "integer" },
+        "ownedVehicles": { "type": "array" },
+        "equippedVehicle": { "type": "string" },
+        "ownedFrames": { "type": "array" },
+        "ownedThemes": { "type": "array" },
+        "equippedTheme": { "type": "string" },
+        "ownedMedals": { "type": "array" },
+        "showcaseMedals": { "type": "array" },
+        "cpPartnerUid": { "type": "string" },
+        "cpPartnerName": { "type": "string" },
+        "cpPartnerZikuId": { "type": "string" },
+        "cpLevel": { "type": "integer" },
+        "familyId": { "type": "string" },
+        "familyName": { "type": "string" },
+        "redeemedCdKeys": { "type": "array" },
+        "welcomeBonusClaimed": { "type": "boolean" },
+        "dailyTaskClaimedDays": { "type": "array" },
+        "dailyTaskLastClaimEpochDay": { "type": "integer" },
+        "securityPinEnabled": { "type": "boolean" },
+        "twoFactorEnabled": { "type": "boolean" },
+        "inviteCode": { "type": "string" },
+        "invitedCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "zikuId", "displayName", "coins", "xp", "userLevel", "vipLevel", "svipLevel", "equippedFrame", "createdAt", "updatedAt"]
+    },
+    "FamilyGroup": {
+      "title": "FamilyGroup",
+      "description": "User family guild leaderboard entry.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "motto": { "type": "string" },
+        "leaderUid": { "type": "string" },
+        "leaderName": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "memberCount": { "type": "integer" },
+        "weeklyScoreCoins": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "motto", "leaderUid", "leaderName", "memberUids", "memberCount", "weeklyScoreCoins", "active", "createdAt", "updatedAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Non-PII searchable user profile by Ziku ID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "zikuId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "userLevel": { "type": "integer" },
+        "vipLevel": { "type": "integer" },
+        "svipLevel": { "type": "integer" },
+        "equippedFrame": { "type": "string" },
+        "country": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "MANAGER", "CS_WORK", "COIN_SELLER", "NORMAL_USER"] },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "SUSPENDED"] },
+        "searchable": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "zikuId", "displayName", "userLevel", "vipLevel", "svipLevel", "equippedFrame", "searchable", "createdAt", "updatedAt"]
+    },
+    "VoiceRoom": {
+      "title": "VoiceRoom",
+      "description": "Live 12-seat voice party room with country tag and rocket heat meter.",
+      "type": "object",
+      "properties": {
+        "hostId": { "type": "string" },
+        "hostZikuId": { "type": "string" },
+        "hostName": { "type": "string" },
+        "hostVipLevel": { "type": "integer" },
+        "hostSvipLevel": { "type": "integer" },
+        "title": { "type": "string" },
+        "country": { "type": "string" },
+        "category": { "type": "string" },
+        "roomCode": { "type": "string" },
+        "active": { "type": "boolean" },
+        "activeCount": { "type": "integer" },
+        "rocketHeat": { "type": "integer" },
+        "rocketTier": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostId", "hostZikuId", "hostName", "title", "country", "category", "roomCode", "active", "activeCount", "rocketHeat", "createdAt", "updatedAt"]
+    },
+    "RoomSeat": {
+      "title": "RoomSeat",
+      "description": "One of the 12 seats (0..11) in a voice party room.",
+      "type": "object",
+      "properties": {
+        "seatIndex": { "type": "integer" },
+        "occupantUid": { "type": "string" },
+        "occupantZikuId": { "type": "string" },
+        "occupantName": { "type": "string" },
+        "occupantPhotoUrl": { "type": "string" },
+        "vipLevel": { "type": "integer" },
+        "svipLevel": { "type": "integer" },
+        "equippedFrame": { "type": "string" },
+        "muted": { "type": "boolean" },
+        "locked": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seatIndex", "occupantUid", "occupantName", "vipLevel", "svipLevel", "equippedFrame", "muted", "locked", "updatedAt"]
+    },
+    "RoomMessage": {
+      "title": "RoomMessage",
+      "description": "Live chat, gift, rocket launch, or mini-game event inside a room.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderZikuId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "vipLevel": { "type": "integer" },
+        "svipLevel": { "type": "integer" },
+        "text": { "type": "string" },
+        "msgType": { "type": "string", "enum": ["CHAT", "GIFT", "ROCKET", "GAME", "SYSTEM"] },
+        "giftName": { "type": "string" },
+        "giftCoins": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "senderId", "senderName", "text", "msgType", "createdAt"]
+    },
+    "DirectChat": {
+      "title": "DirectChat",
+      "description": "1-on-1 messaging thread between two users.",
+      "type": "object",
+      "properties": {
+        "participantIds": { "type": "array" },
+        "peer1Uid": { "type": "string" },
+        "peer1Name": { "type": "string" },
+        "peer1ZikuId": { "type": "string" },
+        "peer2Uid": { "type": "string" },
+        "peer2Name": { "type": "string" },
+        "peer2ZikuId": { "type": "string" },
+        "lastMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantIds", "peer1Uid", "peer1Name", "peer1ZikuId", "peer2Uid", "peer2Name", "peer2ZikuId", "lastMessage", "createdAt", "updatedAt"]
+    },
+    "DirectMessage": {
+      "title": "DirectMessage",
+      "description": "Message inside a 1-on-1 direct chat.",
+      "type": "object",
+      "properties": {
+        "participantIds": { "type": "array" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantIds", "senderId", "senderName", "text", "createdAt"]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "User glitch alerts, system announcements, and reward notifications.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "category": { "type": "string", "enum": ["GLITCH_ALERT", "SYSTEM", "REWARD", "SUPPORT"] },
+        "unread": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "body", "category", "unread", "createdAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Customer care / glitch report ticket submitted by a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "zikuId": { "type": "string" },
+        "subject": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "ACKNOWLEDGED", "RESOLVED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "zikuId", "subject", "description", "status", "createdAt"]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Coin recharge, level milestone reward, VIP unlock, admin adjustment, or gift transaction.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "amountCoins": { "type": "integer" },
+        "amountInr": { "type": "integer" },
+        "txType": { "type": "string", "enum": ["RECHARGE", "LEVEL_REWARD", "GIFT_SENT", "VIP_UNLOCK", "GAME_WIN", "STORE_BUY", "CDKEY_REDEEM", "ROCKET_REWARD", "DAILY_TASK", "ADMIN_ADD", "ADMIN_DEDUCT", "SELLER_TRANSFER"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "amountCoins", "txType", "createdAt"]
+    },
+    "AdminRoleRecord": {
+      "title": "AdminRoleRecord",
+      "description": "Authoritative RBAC role record, seller inventory allocation, and permission status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "zikuId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "MANAGER", "CS_WORK", "COIN_SELLER", "NORMAL_USER"] },
+        "permissionStatus": { "type": "string", "enum": ["ACTIVE", "SUSPENDED"] },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "SUSPENDED"] },
+        "primarySuperAdmin": { "type": "boolean" },
+        "sellerInventoryCoins": { "type": "integer" },
+        "sellerTotalDistributedCoins": { "type": "integer" },
+        "sellerMaxLimitCoins": { "type": "integer" },
+        "assignedByUid": { "type": "string" },
+        "assignedByEmail": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "zikuId", "displayName", "role", "permissionStatus", "accountStatus", "primarySuperAdmin", "sellerInventoryCoins", "sellerTotalDistributedCoins", "sellerMaxLimitCoins", "assignedByUid", "createdAt", "updatedAt"]
+    },
+    "AdminCoinTransaction": {
+      "title": "AdminCoinTransaction",
+      "description": "Immutable admin/seller virtual coin distribution, addition, or deduction audit ledger.",
+      "type": "object",
+      "properties": {
+        "txCode": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "senderZikuId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderRole": { "type": "string" },
+        "receiverUid": { "type": "string" },
+        "receiverZikuId": { "type": "string" },
+        "receiverName": { "type": "string" },
+        "txType": { "type": "string", "enum": ["ADMIN_ADD", "ADMIN_DEDUCT", "SELLER_TRANSFER", "SELLER_ALLOC_ADD", "SELLER_ALLOC_DEDUCT"] },
+        "amountCoins": { "type": "integer" },
+        "previousBalance": { "type": "integer" },
+        "newBalance": { "type": "integer" },
+        "status": { "type": "string", "enum": ["COMPLETED", "FAILED"] },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["txCode", "senderUid", "senderZikuId", "senderName", "senderRole", "receiverUid", "receiverZikuId", "receiverName", "txType", "amountCoins", "previousBalance", "newBalance", "status", "createdAt"]
+    },
+    "AdminActivityLog": {
+      "title": "AdminActivityLog",
+      "description": "Immutable administrative audit trail record.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string" },
+        "adminZikuId": { "type": "string" },
+        "adminName": { "type": "string" },
+        "adminRole": { "type": "string" },
+        "action": { "type": "string" },
+        "targetUid": { "type": "string" },
+        "targetZikuId": { "type": "string" },
+        "targetName": { "type": "string" },
+        "details": { "type": "string" },
+        "result": { "type": "string", "enum": ["SUCCESS", "DENIED", "FAILED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminUid", "adminZikuId", "adminName", "adminRole", "action", "targetUid", "targetZikuId", "result", "createdAt"]
+    },
+    "AdminSellerRequest": {
+      "title": "AdminSellerRequest",
+      "description": "Coin Seller additional coin allocation request.",
+      "type": "object",
+      "properties": {
+        "sellerUid": { "type": "string" },
+        "sellerZikuId": { "type": "string" },
+        "sellerName": { "type": "string" },
+        "requestedCoins": { "type": "integer" },
+        "note": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "reviewedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sellerUid", "sellerZikuId", "sellerName", "requestedCoins", "status", "createdAt", "updatedAt"]
+    },
+    "AdminSupportTicket": {
+      "title": "AdminSupportTicket",
+      "description": "Global support & escalation queue for CS WORK, Managers, and Super Admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "zikuId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "subject": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string", "enum": ["SUPPORT", "GLITCH_ALERT", "REPORT"] },
+        "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "ESCALATED", "RESOLVED"] },
+        "replyText": { "type": "string" },
+        "handledByUid": { "type": "string" },
+        "handledByRole": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "zikuId", "displayName", "subject", "description", "category", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Private user profile, wallet, levels, VIP/SVIP, security settings."
+    },
+    "/families/{familyId}": {
+      "schema": { "$ref": "#/entities/FamilyGroup" },
+      "description": "Ziku Party weekly ranking family groups."
+    },
+    "/public_profiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Searchable public user identity by Ziku ID."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/VoiceRoom" },
+      "description": "Active live voice party rooms."
+    },
+    "/rooms/{roomId}/seats/{seatId}": {
+      "schema": { "$ref": "#/entities/RoomSeat" },
+      "description": "The 12 voice seats inside a room."
+    },
+    "/rooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/RoomMessage" },
+      "description": "Live room chat and gift/rocket logs."
+    },
+    "/direct_chats/{chatId}": {
+      "schema": { "$ref": "#/entities/DirectChat" },
+      "description": "Direct messaging conversations."
+    },
+    "/direct_chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/DirectMessage" },
+      "description": "Direct messages between two participants."
+    },
+    "/users/{userId}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "Glitch alerts and system notifications for the user."
+    },
+    "/users/{userId}/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Customer care and glitch report tickets."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "User coin wallet transaction ledger."
+    },
+    "/admin_roles/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRoleRecord" },
+      "description": "Authoritative RBAC roles and Coin Seller inventory allocations."
+    },
+    "/admin_transactions/{txId}": {
+      "schema": { "$ref": "#/entities/AdminCoinTransaction" },
+      "description": "Immutable admin & coin seller coin transaction audit records."
+    },
+    "/admin_activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminActivityLog" },
+      "description": "Immutable administrative action logs."
+    },
+    "/admin_seller_requests/{reqId}": {
+      "schema": { "$ref": "#/entities/AdminSellerRequest" },
+      "description": "Coin Seller inventory top-up allocation requests."
+    },
+    "/admin_support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/AdminSupportTicket" },
+      "description": "Global customer support and escalation queue."
+    }
+  }
+}
